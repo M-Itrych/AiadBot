@@ -99,6 +99,17 @@ module.exports = {
         )
         .addSubcommand(subcommand =>
             subcommand
+                .setName('wyniki_podan')
+                .setDescription('Ustaw kanał dla wyników podań')
+                .addChannelOption(option =>
+                    option.setName('kanal')
+                        .setDescription('Kanał tekstowy dla wyników podań')
+                        .addChannelTypes(ChannelType.GuildText)
+                        .setRequired(true)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
                 .setName('podania_role')
                 .setDescription('Ustaw role nadawane przy akceptacji podania')
                 .addRoleOption(option =>
@@ -178,6 +189,11 @@ module.exports = {
                         value: guildConfig.podaniaRoles && guildConfig.podaniaRoles.length > 0
                             ? guildConfig.podaniaRoles.map(r => `<@&${r}>`).join(', ')
                             : '❌ Nie ustawiono',
+                        inline: true
+                    },
+                    {
+                        name: '🏆 Wyniki podań',
+                        value: guildConfig.wynikiPodanChannel ? `<#${guildConfig.wynikiPodanChannel}>` : '❌ Nie ustawiono',
                         inline: true
                     }
                 )
@@ -264,14 +280,16 @@ module.exports = {
             'raport': 'raportChannel',
             'kary': 'karyChannel',
             'kontrole': 'kontroleChannel',
-            'podania': 'podaniaChannel'
+            'podania': 'podaniaChannel',
+            'wyniki_podan': 'wynikiPodanChannel'
         };
 
         const channelNames = {
             'raport': '📋 Raporty',
             'kary': '⚖️ Kary',
             'kontrole': '🔍 Kontrole',
-            'podania': '📝 Podania'
+            'podania': '📝 Podania',
+            'wyniki_podan': '🏆 Wyniki podań'
         };
 
         config[guildId][channelTypes[subcommand]] = channel.id;

@@ -502,7 +502,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 });
 
                 await interaction.reply({
-                    content: `✅ **Twoje podanie zostało złożone!**\n\n📋 Kanał: ${podaniaChannel}\n⏳ Oczekuj na decyzję administracji - otrzymasz powiadomienie na priv.`,
+                    content: `✅ **Twoje podanie zostało złożone!**\n\n⏳ Oczekuj na decyzję administracji - otrzymasz powiadomienie na priv.`,
                     ephemeral: true
                 });
 
