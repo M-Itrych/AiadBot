@@ -462,11 +462,36 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
         // ===== MODAL: WYSTAW KARE =====
         if (customId === 'wystaw_kare_modal') {
+            const tierInput = interaction.fields.getTextInputValue('tier').trim();
             const funkcjonariusz = interaction.fields.getTextInputValue('funkcjonariusz');
             const paragraf = interaction.fields.getTextInputValue('paragraf');
             const opis = interaction.fields.getTextInputValue('opis');
             const okolicznosci = interaction.fields.getTextInputValue('okolicznosci') || null;
             const creatorId = interaction.user.id;
+
+            // Walidacja i normalizacja tieru
+            const tierMap = {
+                'upomnienie': 'Upomnienie',
+                '1': 'Tier 1',
+                '2': 'Tier 2',
+                '3': 'Tier 3',
+                '4': 'Tier 4',
+                '5': 'Tier 5',
+                'tier 1': 'Tier 1',
+                'tier 2': 'Tier 2',
+                'tier 3': 'Tier 3',
+                'tier 4': 'Tier 4',
+                'tier 5': 'Tier 5',
+            };
+
+            const tierWarna = tierMap[tierInput.toLowerCase()];
+
+            if (!tierWarna) {
+                return interaction.reply({
+                    content: '❌ **Nieprawidłowy tier!**\n\nDozwolone wartości: `Upomnienie`, `1`, `2`, `3`, `4`, `5`',
+                    ephemeral: true
+                });
+            }
 
             // Pobierz dane z cache
             const karaData = client.tempKaraData.get(interaction.user.id);
@@ -479,7 +504,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 });
             }
 
-            const { tier: tierWarna, dowod } = karaData;
+            const { dowod } = karaData;
 
             // Sprawdź konfigurację
             if (!guildConfig.karyChannel) {
@@ -508,6 +533,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
             // Mapowanie kolorów
             const tierColors = {
+                'Upomnienie': 0x3498db,
                 'Tier 1': 0xf1c40f,
                 'Tier 2': 0xe67e22,
                 'Tier 3': 0xe74c3c,
@@ -587,6 +613,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             const reason = interaction.fields.getTextInputValue('reason');
 
             const tierColors = {
+                'Upomnienie': 0x3498db,
                 'Tier 1': 0xf1c40f,
                 'Tier 2': 0xe67e22,
                 'Tier 3': 0xe74c3c,

@@ -19,18 +19,6 @@ module.exports = {
     data: new SlashCommandBuilder()
         .setName('wystaw_kare')
         .setDescription('Wystaw karę funkcjonariuszowi')
-        .addStringOption(option =>
-            option.setName('tier')
-                .setDescription('Tier Warna')
-                .setRequired(true)
-                .addChoices(
-                    { name: 'Tier 1', value: 'Tier 1' },
-                    { name: 'Tier 2', value: 'Tier 2' },
-                    { name: 'Tier 3', value: 'Tier 3' },
-                    { name: 'Tier 4', value: 'Tier 4' },
-                    { name: 'Tier 5', value: 'Tier 5' }
-                )
-        )
         .addAttachmentOption(option =>
             option.setName('dowod')
                 .setDescription('Dowód (zdjęcie/plik)')
@@ -57,20 +45,28 @@ module.exports = {
             }
         }
 
-        // Pobierz wartości przed pokazaniem modala
-        const tier = interaction.options.getString('tier');
+        // Pobierz dowód przed pokazaniem modala
         const dowod = interaction.options.getAttachment('dowod');
 
         // Zapisz w cache
         if (!interaction.client.tempKaraData) {
             interaction.client.tempKaraData = new Map();
         }
-        interaction.client.tempKaraData.set(interaction.user.id, { tier, dowod });
+        interaction.client.tempKaraData.set(interaction.user.id, { dowod });
 
         // Tworzenie modala
         const modal = new ModalBuilder()
             .setCustomId('wystaw_kare_modal')
             .setTitle('⚖️ Wystawienie Kary');
+
+        // Pole: Tier
+        const tierInput = new TextInputBuilder()
+            .setCustomId('tier')
+            .setLabel('Tier kary')
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder('Upomnienie / 1 / 2 / 3 / 4 / 5')
+            .setRequired(true)
+            .setMaxLength(20);
 
         // Pole: Funkcjonariusz
         const funkcjonariuszInput = new TextInputBuilder()
@@ -108,8 +104,9 @@ module.exports = {
             .setRequired(false)
             .setMaxLength(200);
 
-        // Dodanie pól do modala
+        // Dodanie pól do modala (max 5 pól w modalu)
         modal.addComponents(
+            new ActionRowBuilder().addComponents(tierInput),
             new ActionRowBuilder().addComponents(funkcjonariuszInput),
             new ActionRowBuilder().addComponents(paragrafInput),
             new ActionRowBuilder().addComponents(opisInput),
