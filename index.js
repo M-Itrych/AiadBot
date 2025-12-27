@@ -181,69 +181,176 @@ client.on(Events.InteractionCreate, async (interaction) => {
             });
         }
 
-        // Parsuj customId: kara_action_number
-        const parts = customId.split('_');
-        const action = parts[1]; // accept, reject, modify
-        const karaNumber = parts.slice(2).join('_'); // KARA-2024-0001
-
         const originalEmbed = interaction.message.embeds[0];
 
-        if (action === 'accept') {
-            // Zaakceptuj karę
-            const updatedEmbed = EmbedBuilder.from(originalEmbed)
-                .setColor(0x2ecc71) // Zielony
-                .setDescription(`✅ **Status:** Zaakceptowana przez <@${interaction.user.id}>`)
-                .setFooter({ text: `Zaakceptowana: ${new Date().toLocaleString('pl-PL')}` });
+        // ===== PRZYCISKI PODAŃ =====
+        if (customId.startsWith('podanie_')) {
+            const parts = customId.split('_');
+            const action = parts[1]; // accept, reject
+            const odeslany = parts[2]; // odeslany - przekierowanie do userId
+            const applicantId = parts.slice(3).join('_'); // ID użytkownika
 
-            await interaction.update({
-                embeds: [updatedEmbed],
-                components: [] // Usuń przyciski
-            });
+            if (action === 'accept') {
+                try {
+                    // Pobierz członka serwera
+                    const applicant = await interaction.guild.members.fetch(applicantId);
 
-            console.log(`[INFO] Kara ${karaNumber} zaakceptowana przez ${interaction.user.tag}`);
+                    // Nadaj role
+                    const rolesToAdd = guildConfig.podaniaRoles || [];
+                    for (const roleId of rolesToAdd) {
+                        try {
+                            await applicant.roles.add(roleId);
+                        } catch (roleError) {
+                            console.error(`[ERROR] Nie można nadać roli ${roleId}:`, roleError);
+                        }
+                    }
+
+                    // Wyślij DM
+                    try {
+                        await applicant.send({
+                            embeds: [
+                                new EmbedBuilder()
+                                    .setColor(0x2ecc71)
+                                    .setTitle('🎉 Gratulacje! Twoje podanie zostało zaakceptowane!')
+                                    .setDescription('Witamy w AIAD! Twoje podanie do wydziału zostało pozytywnie rozpatrzone.\n\nRole zostały automatycznie nadane.')
+                                    .setFooter({ text: `Zaakceptowane przez: ${interaction.user.tag}` })
+                                    .setTimestamp()
+                            ]
+                        });
+                    } catch (dmError) {
+                        console.log(`[WARN] Nie można wysłać DM do ${applicant.user.tag}`);
+                    }
+
+                    // Aktualizuj embed
+                    const updatedEmbed = EmbedBuilder.from(originalEmbed)
+                        .setColor(0x2ecc71)
+                        .setDescription(`✅ **Status:** Zaakceptowane przez <@${interaction.user.id}>`)
+                        .setFooter({ text: `Zaakceptowane: ${new Date().toLocaleString('pl-PL')}` });
+
+                    await interaction.update({
+                        embeds: [updatedEmbed],
+                        components: []
+                    });
+
+                    console.log(`[INFO] Podanie użytkownika ${applicant.user.tag} zaakceptowane przez ${interaction.user.tag}`);
+
+                } catch (error) {
+                    console.error('[ERROR] Błąd akceptacji podania:', error);
+                    await interaction.reply({
+                        content: '❌ Wystąpił błąd podczas akceptacji podania.',
+                        ephemeral: true
+                    });
+                }
+            }
+
+            else if (action === 'reject') {
+                try {
+                    // Pobierz członka
+                    const applicant = await interaction.guild.members.fetch(applicantId);
+
+                    // Wyślij DM o odrzuceniu
+                    try {
+                        await applicant.send({
+                            embeds: [
+                                new EmbedBuilder()
+                                    .setColor(0xe74c3c)
+                                    .setTitle('❌ Twoje podanie zostało odrzucone')
+                                    .setDescription('Niestety, Twoje podanie do AIAD nie zostało przyjęte.\n\nMożesz spróbować ponownie w przyszłości.')
+                                    .setFooter({ text: `Odrzucone przez: ${interaction.user.tag}` })
+                                    .setTimestamp()
+                            ]
+                        });
+                    } catch (dmError) {
+                        console.log(`[WARN] Nie można wysłać DM do ${applicant.user.tag}`);
+                    }
+
+                    // Aktualizuj embed
+                    const updatedEmbed = EmbedBuilder.from(originalEmbed)
+                        .setColor(0xe74c3c)
+                        .setDescription(`❌ **Status:** Odrzucone przez <@${interaction.user.id}>`)
+                        .setFooter({ text: `Odrzucone: ${new Date().toLocaleString('pl-PL')}` });
+
+                    await interaction.update({
+                        embeds: [updatedEmbed],
+                        components: []
+                    });
+
+                    console.log(`[INFO] Podanie użytkownika ${applicant.user.tag} odrzucone przez ${interaction.user.tag}`);
+
+                } catch (error) {
+                    console.error('[ERROR] Błąd odrzucenia podania:', error);
+                    await interaction.reply({
+                        content: '❌ Wystąpił błąd podczas odrzucenia podania.',
+                        ephemeral: true
+                    });
+                }
+            }
+
+            return;
         }
 
-        else if (action === 'reject') {
-            // Odrzuć karę
-            const updatedEmbed = EmbedBuilder.from(originalEmbed)
-                .setColor(0x95a5a6) // Szary
-                .setDescription(`❌ **Status:** Odrzucona przez <@${interaction.user.id}>`)
-                .setFooter({ text: `Odrzucona: ${new Date().toLocaleString('pl-PL')}` });
+        // ===== PRZYCISKI KAR =====
+        if (customId.startsWith('kara_')) {
+            const parts = customId.split('_');
+            const action = parts[1]; // accept, reject, modify
+            const karaNumber = parts.slice(2).join('_'); // KARA-2024-0001
 
-            await interaction.update({
-                embeds: [updatedEmbed],
-                components: [] // Usuń przyciski
-            });
+            if (action === 'accept') {
+                const updatedEmbed = EmbedBuilder.from(originalEmbed)
+                    .setColor(0x2ecc71)
+                    .setDescription(`✅ **Status:** Zaakceptowana przez <@${interaction.user.id}>`)
+                    .setFooter({ text: `Zaakceptowana: ${new Date().toLocaleString('pl-PL')}` });
 
-            console.log(`[INFO] Kara ${karaNumber} odrzucona przez ${interaction.user.tag}`);
-        }
+                await interaction.update({
+                    embeds: [updatedEmbed],
+                    components: []
+                });
 
-        else if (action === 'modify') {
-            // Pokaż modal do zmiany kary
-            const modal = new ModalBuilder()
-                .setCustomId(`kara_modify_modal_${karaNumber}`)
-                .setTitle(`Zmiana kary ${karaNumber}`);
+                console.log(`[INFO] Kara ${karaNumber} zaakceptowana przez ${interaction.user.tag}`);
+            }
 
-            const newTierInput = new TextInputBuilder()
-                .setCustomId('new_tier')
-                .setLabel('Nowy Tier (np. Tier 1, Tier 2, etc.)')
-                .setStyle(TextInputStyle.Short)
-                .setRequired(true)
-                .setPlaceholder('Tier 1');
+            else if (action === 'reject') {
+                const updatedEmbed = EmbedBuilder.from(originalEmbed)
+                    .setColor(0x95a5a6)
+                    .setDescription(`❌ **Status:** Odrzucona przez <@${interaction.user.id}>`)
+                    .setFooter({ text: `Odrzucona: ${new Date().toLocaleString('pl-PL')}` });
 
-            const reasonInput = new TextInputBuilder()
-                .setCustomId('reason')
-                .setLabel('Powód zmiany')
-                .setStyle(TextInputStyle.Paragraph)
-                .setRequired(true)
-                .setPlaceholder('Wpisz powód zmiany kary...');
+                await interaction.update({
+                    embeds: [updatedEmbed],
+                    components: []
+                });
 
-            const row1 = new ActionRowBuilder().addComponents(newTierInput);
-            const row2 = new ActionRowBuilder().addComponents(reasonInput);
+                console.log(`[INFO] Kara ${karaNumber} odrzucona przez ${interaction.user.tag}`);
+            }
 
-            modal.addComponents(row1, row2);
+            else if (action === 'modify') {
+                const modal = new ModalBuilder()
+                    .setCustomId(`kara_modify_modal_${karaNumber}`)
+                    .setTitle(`Zmiana kary ${karaNumber}`);
 
-            await interaction.showModal(modal);
+                const newTierInput = new TextInputBuilder()
+                    .setCustomId('new_tier')
+                    .setLabel('Nowy Tier (np. Tier 1, Tier 2, etc.)')
+                    .setStyle(TextInputStyle.Short)
+                    .setRequired(true)
+                    .setPlaceholder('Tier 1');
+
+                const reasonInput = new TextInputBuilder()
+                    .setCustomId('reason')
+                    .setLabel('Powód zmiany')
+                    .setStyle(TextInputStyle.Paragraph)
+                    .setRequired(true)
+                    .setPlaceholder('Wpisz powód zmiany kary...');
+
+                const row1 = new ActionRowBuilder().addComponents(newTierInput);
+                const row2 = new ActionRowBuilder().addComponents(reasonInput);
+
+                modal.addComponents(row1, row2);
+
+                await interaction.showModal(modal);
+            }
+
+            return;
         }
 
         return;
@@ -324,6 +431,87 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 console.error('[ERROR] Błąd rejestrowania kontroli:', error);
                 await interaction.reply({
                     content: '❌ Wystąpił błąd podczas rejestrowania kontroli.',
+                    ephemeral: true
+                });
+            }
+            return;
+        }
+
+        // ===== MODAL: ZŁÓŻ PODANIE =====
+        if (customId === 'zloz_podanie_modal') {
+            const dane = interaction.fields.getTextInputValue('dane');
+            const ranga = interaction.fields.getTextInputValue('ranga');
+            const czymAiad = interaction.fields.getTextInputValue('czym_aiad');
+            const zadania = interaction.fields.getTextInputValue('zadania');
+            const dlaczego = interaction.fields.getTextInputValue('dlaczego');
+            const creatorId = interaction.user.id;
+
+            // Sprawdź konfigurację
+            if (!guildConfig.podaniaChannel) {
+                return interaction.reply({
+                    content: '❌ **Kanał dla podań nie został skonfigurowany!**\nAdministrator musi użyć `/config podania` aby ustawić kanał.',
+                    ephemeral: true
+                });
+            }
+
+            const podaniaChannel = interaction.guild.channels.cache.get(guildConfig.podaniaChannel);
+            if (!podaniaChannel) {
+                return interaction.reply({
+                    content: '❌ **Nie znaleziono skonfigurowanego kanału!**',
+                    ephemeral: true
+                });
+            }
+
+            // Tworzenie embed
+            const embed = new EmbedBuilder()
+                .setColor(0x3498db)
+                .setTitle('📝 Nowe Podanie do AIAD')
+                .setDescription('🕐 **Status:** Oczekuje na rozpatrzenie')
+                .setThumbnail(interaction.user.displayAvatarURL({ dynamic: true }))
+                .addFields(
+                    { name: '👤 Składający', value: `<@${creatorId}>`, inline: true },
+                    { name: '📅 Data złożenia', value: new Date().toLocaleString('pl-PL'), inline: true },
+                    { name: '\u200b', value: '\u200b', inline: true },
+                    { name: '📋 Dane (Imię IC, UID, Wiek)', value: dane, inline: false },
+                    { name: '🎖️ Aktualna ranga w LSCSD', value: ranga, inline: false },
+                    { name: '❓ Czym jest AIAD?', value: czymAiad, inline: false },
+                    { name: '📌 Główne zadania AIADu', value: zadania, inline: false },
+                    { name: '💭 Dlaczego chce dołączyć', value: dlaczego, inline: false }
+                )
+                .setFooter({ text: `ID użytkownika: ${creatorId}` })
+                .setTimestamp();
+
+            // Przyciski akcji
+            const actionRow = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`podanie_accept_user_${creatorId}`)
+                        .setLabel('✅ Zaakceptuj')
+                        .setStyle(ButtonStyle.Success),
+                    new ButtonBuilder()
+                        .setCustomId(`podanie_reject_user_${creatorId}`)
+                        .setLabel('❌ Odrzuć')
+                        .setStyle(ButtonStyle.Danger)
+                );
+
+            try {
+                await podaniaChannel.send({
+                    content: guildConfig.adminRole ? `<@&${guildConfig.adminRole}> - Nowe podanie do rozpatrzenia` : '📝 Nowe podanie do rozpatrzenia',
+                    embeds: [embed],
+                    components: [actionRow]
+                });
+
+                await interaction.reply({
+                    content: `✅ **Twoje podanie zostało złożone!**\n\n📋 Kanał: ${podaniaChannel}\n⏳ Oczekuj na decyzję administracji - otrzymasz powiadomienie na priv.`,
+                    ephemeral: true
+                });
+
+                console.log(`[INFO] Podanie złożone przez ${interaction.user.tag}`);
+
+            } catch (error) {
+                console.error('[ERROR] Błąd składania podania:', error);
+                await interaction.reply({
+                    content: '❌ Wystąpił błąd podczas składania podania.',
                     ephemeral: true
                 });
             }

@@ -88,6 +88,37 @@ module.exports = {
         )
         .addSubcommand(subcommand =>
             subcommand
+                .setName('podania')
+                .setDescription('Ustaw kanał dla podań do AIAD')
+                .addChannelOption(option =>
+                    option.setName('kanal')
+                        .setDescription('Kanał tekstowy dla podań')
+                        .addChannelTypes(ChannelType.GuildText)
+                        .setRequired(true)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('podania_role')
+                .setDescription('Ustaw role nadawane przy akceptacji podania')
+                .addRoleOption(option =>
+                    option.setName('rola1')
+                        .setDescription('Pierwsza rola do nadania')
+                        .setRequired(true)
+                )
+                .addRoleOption(option =>
+                    option.setName('rola2')
+                        .setDescription('Druga rola do nadania (opcjonalna)')
+                        .setRequired(false)
+                )
+                .addRoleOption(option =>
+                    option.setName('rola3')
+                        .setDescription('Trzecia rola do nadania (opcjonalna)')
+                        .setRequired(false)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
                 .setName('pokaz')
                 .setDescription('Pokaż aktualną konfigurację')
         ),
@@ -135,6 +166,18 @@ module.exports = {
                     {
                         name: '🎖️ Rola Funkcjonariusz',
                         value: guildConfig.funkcjonariuszRole ? `<@&${guildConfig.funkcjonariuszRole}>` : '❌ Nie ustawiono',
+                        inline: true
+                    },
+                    {
+                        name: '📝 Podania',
+                        value: guildConfig.podaniaChannel ? `<#${guildConfig.podaniaChannel}>` : '❌ Nie ustawiono',
+                        inline: true
+                    },
+                    {
+                        name: '🏷️ Role przy akceptacji',
+                        value: guildConfig.podaniaRoles && guildConfig.podaniaRoles.length > 0
+                            ? guildConfig.podaniaRoles.map(r => `<@&${r}>`).join(', ')
+                            : '❌ Nie ustawiono',
                         inline: true
                     }
                 )
@@ -185,19 +228,50 @@ module.exports = {
             }
         }
 
+        // Ustaw role dla podań
+        if (subcommand === 'podania_role') {
+            const rola1 = interaction.options.getRole('rola1');
+            const rola2 = interaction.options.getRole('rola2');
+            const rola3 = interaction.options.getRole('rola3');
+
+            const roles = [rola1.id];
+            if (rola2) roles.push(rola2.id);
+            if (rola3) roles.push(rola3.id);
+
+            config[guildId].podaniaRoles = roles;
+
+            if (saveConfig(config)) {
+                const rolesList = roles.map(r => `<@&${r}>`).join(', ');
+                const embed = new EmbedBuilder()
+                    .setColor(0x2ecc71)
+                    .setTitle('✅ Konfiguracja Zapisana')
+                    .setDescription(`Role nadawane przy akceptacji podania:\n${rolesList}`)
+                    .setTimestamp();
+
+                return interaction.reply({ embeds: [embed], ephemeral: true });
+            } else {
+                return interaction.reply({
+                    content: '❌ Wystąpił błąd podczas zapisywania konfiguracji!',
+                    ephemeral: true
+                });
+            }
+        }
+
         // Ustaw kanał dla wybranego typu
         const channel = interaction.options.getChannel('kanal');
 
         const channelTypes = {
             'raport': 'raportChannel',
             'kary': 'karyChannel',
-            'kontrole': 'kontroleChannel'
+            'kontrole': 'kontroleChannel',
+            'podania': 'podaniaChannel'
         };
 
         const channelNames = {
             'raport': '📋 Raporty',
             'kary': '⚖️ Kary',
-            'kontrole': '🔍 Kontrole'
+            'kontrole': '🔍 Kontrole',
+            'podania': '📝 Podania'
         };
 
         config[guildId][channelTypes[subcommand]] = channel.id;
